@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceSupabaseClient } from "@/lib/supabase";
-import { clearStaffSession, getStaffIdFromRequest } from "@/lib/auth";
+import { clearStaffSession, getStaffIdFromRequest, getSessionIdFromRequest } from "@/lib/auth";
 import { generateDailyAccessToken } from "@/lib/crypto";
 
 export async function GET(req: NextRequest) {
@@ -16,10 +16,15 @@ export async function GET(req: NextRequest) {
     clearStaffSession(response);
     return response;
   }
+  const sessionId=getSessionIdFromRequest(req);
+  if(sessionId) await supabase.from("staff_login_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",sessionId).eq("staff_id",staffId).is("logout_at",null);
   return NextResponse.json({ ok: true, user });
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  const staffId=getStaffIdFromRequest(req), sessionId=getSessionIdFromRequest(req);
+  const supabase=getServiceSupabaseClient();
+  if(staffId&&sessionId&&supabase) await supabase.from("staff_login_sessions").update({logout_at:new Date().toISOString(),last_seen_at:new Date().toISOString()}).eq("id",sessionId).eq("staff_id",staffId);
   const response = NextResponse.json({ ok: true });
   clearStaffSession(response);
   return response;

@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const SESSION_COOKIE = "br_staff_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 8;
 
-type SessionPayload = { sub: string; iat: number; exp: number; nonce: string };
+type SessionPayload = { sub: string; iat: number; exp: number; nonce: string; sid?: string };
 
 function getSecret() {
   const secret = process.env.SESSION_SIGNING_SECRET;
@@ -18,13 +18,14 @@ function sign(value: string) {
   return crypto.createHmac("sha256", getSecret()).update(value).digest("base64url");
 }
 
-export function issueStaffSession(response: NextResponse, staffId: string) {
+export function issueStaffSession(response: NextResponse, staffId: string, remember = false, sessionId?: string) {
   const now = Math.floor(Date.now() / 1000);
   const payload: SessionPayload = {
     sub: staffId,
     iat: now,
-    exp: now + SESSION_TTL_SECONDS,
+    exp: now + (remember ? 60 * 60 * 24 * 30 : SESSION_TTL_SECONDS),
     nonce: crypto.randomBytes(16).toString("base64url"),
+    sid: sessionId,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
   response.cookies.set(SESSION_COOKIE, `${encoded}.${sign(encoded)}`, {
@@ -32,7 +33,7 @@ export function issueStaffSession(response: NextResponse, staffId: string) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_TTL_SECONDS,
+    maxAge: remember ? 60 * 60 * 24 * 30 : SESSION_TTL_SECONDS,
   });
 }
 
@@ -46,9 +47,8 @@ export function clearStaffSession(response: NextResponse) {
   });
 }
 
-export function getStaffIdFromRequest(request: NextRequest): string | null {
+export function getStaffIdFromToken(token: string | undefined | null): string | null {
   try {
-    const token = request.cookies.get(SESSION_COOKIE)?.value;
     if (!token) return null;
     const [encoded, suppliedSignature, extra] = token.split(".");
     if (!encoded || !suppliedSignature || extra) return null;
@@ -62,4 +62,19 @@ export function getStaffIdFromRequest(request: NextRequest): string | null {
   } catch {
     return null;
   }
+}
+
+export function getStaffIdFromRequest(request: NextRequest): string | null {
+  return getStaffIdFromToken(request.cookies.get(SESSION_COOKIE)?.value);
+}
+
+export function getSessionIdFromRequest(request: NextRequest): string | null {
+  try {
+    const token = request.cookies.get(SESSION_COOKIE)?.value;
+    if (!token) return null;
+    const [encoded, signature] = token.split(".");
+    if (!encoded || !signature || !getStaffIdFromToken(token)) return null;
+    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as SessionPayload;
+    return typeof payload.sid === "string" ? payload.sid : null;
+  } catch { return null; }
 }

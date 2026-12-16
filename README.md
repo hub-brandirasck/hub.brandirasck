@@ -48,3 +48,17 @@ npm run dev
 ## Important deployment boundary
 
 This 4.1 pass hardens authentication and selected server-side operations. The existing `page.tsx` still contains prototype/local UI state for leads, staff lists, KPI cards and some actions. Those screens are not yet fully hydrated from Supabase and must not be treated as a production-complete CRM until the data layer, CRUD routes, bulk import, invoice PDF rendering and automated tests are completed. The current invoice endpoint retrieves already-approved invoice snapshots; approval and invoice creation occur in the hardened SQL RPC.
+
+
+## Admin portal (separate route)
+
+The admin interface is available at `/{ADMIN_PORTAL_SLUG}/admin`. Set only the server-side `ADMIN_PORTAL_SLUG` to the path segment (for example `20262027`) in Vercel and redeploy. Do not expose the slug through a `NEXT_PUBLIC_` variable. The server checks the signed session and confirms that the active `staff_users` record has `role = admin`; the login API also rejects non-admin accounts when the admin portal is used. The root route remains the staff portal.
+
+### Admin capabilities status
+
+The separate portal route is protected by an active Admin session. The current Admin screen still contains prototype/local-state areas. Do not treat staff account CRUD, catalogue price changes, invoice stamp/signature settings, or live activity/message feeds as fully persisted/production-ready until their Supabase APIs and server-side permission checks are implemented and tested.
+
+
+## V4.3 first-admin bootstrap
+
+Apply `supabase/migrations_20261216_v43_first_admin_and_staff.sql` before deployment. If no first admin has been initialized, `/{ADMIN_PORTAL_SLUG}/admin` displays the one-time setup form. The bootstrap state is stored independently from the admin row so deleting or disabling that account does not reopen setup. After initialization, the route returns to the regular admin login. See `V4_3_CHANGELOG.md` for implementation scope and deployment checks.
