@@ -3,7 +3,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import {
   ShieldCheck,
-  Lock,
   Briefcase,
   CheckCircle2,
   XCircle,
@@ -25,7 +24,6 @@ import {
 } from "lucide-react";
 import {
   AGENCY_PROFILE,
-  COMMISSION_RATES,
   CommissionLedgerEntry,
   InvoiceRecord,
   PENDING_CAPS,
