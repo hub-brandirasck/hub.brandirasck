@@ -232,7 +232,7 @@ export default function BrandirasckHubV4() {
   const [selectedServiceId, setSelectedServiceId] = useState(SERVICES_CATALOG[0].id);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
-  const [commissionLedger, setCommissionLedger] = useState<CommissionLedgerEntry[]>([
+  const [commissionLedger] = useState<CommissionLedgerEntry[]>([
     {
       id: "c-init-1",
       staff_id: "u-outreach-1",
